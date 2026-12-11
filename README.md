@@ -41,7 +41,11 @@ normal file access and Codex operation continue as expected.
 The add-on intentionally has **no** host networking, Docker socket, full host
 access, or Supervisor-management API access. Its optional Home Assistant
 control actions use Home Assistant's internal Core API through a small,
-allowlisted helper.
+allowlisted helper. The Home Assistant API token never reaches Codex's
+terminal: a separate broker process holds it and performs only the allowlisted
+actions, and only while they are enabled. The terminal itself is reachable only
+through Home Assistant's sidebar (ingress), not from other add-ons on the
+internal network.
 
 ## Install
 
@@ -166,7 +170,10 @@ The built-in `ha-codex-ha` helper supports a configuration check; reloads for
 automations, scripts, scenes, groups, templates, Core configuration, and
 Lovelace resources; and a validated Core restart. It does not provide host,
 Docker, Supervisor, update, shutdown, or arbitrary Home Assistant service
-control. A dashboard configuration change can still require refreshing the
+control. The helper asks a broker process, which holds the Home Assistant API
+token under its own user and enforces both settings itself; Codex's terminal
+never has the token, so these limits hold even for commands Codex runs without
+approval. The broker logs each request in the add-on log. A dashboard configuration change can still require refreshing the
 browser; reloading Lovelace resources does not itself reload a dashboard's YAML
 or storage configuration.
 
