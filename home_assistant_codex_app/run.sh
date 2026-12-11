@@ -49,9 +49,11 @@ fi
 # models, and xhigh on the rest. A higher selection is lowered to the model's
 # highest level so the session still starts; lower selections pass unchanged.
 # With "default" and no saved model the model is unknown, so nothing is lowered.
+# GPT-5.6 Sol and Terra are no longer in the selector, but stay listed here
+# because a model saved with /model (the "default" choice) can still be one.
 readonly REASONING_EFFORT_LEVELS="low medium high xhigh max ultra"
 case "${EFFORT_MODEL}" in
-  gpt-6-astra|gpt-6.1-sol|gpt-6-sol|gpt-6.1-terra|gpt-5.6-terra|gpt-5.6-sol) MAX_REASONING_EFFORT="ultra" ;;
+  gpt-6.2-astra|gpt-6.2-sol|gpt-6-astra|gpt-6.1-sol|gpt-6-sol|gpt-6.1-terra|gpt-5.6-terra|gpt-5.6-sol) MAX_REASONING_EFFORT="ultra" ;;
   gpt-6-luna|gpt-5.6-luna) MAX_REASONING_EFFORT="max" ;;
   "") MAX_REASONING_EFFORT="ultra" ;;
   *) MAX_REASONING_EFFORT="xhigh" ;;
@@ -124,7 +126,8 @@ fi
 
 # This name must stay independent of login-menu revisions so a sign-in change
 # never replaces a user's persistent terminal session.
-readonly SESSION_NAME="home-assistant-codex-${MODEL}-${TERMINAL_MODE}-device-code-v2"
+# A dot in a tmux target separates the window from the pane.
+readonly SESSION_NAME="home-assistant-codex-${MODEL//./_}-${TERMINAL_MODE}-device-code-v2"
 TTYD_INDEX_ARGS=()
 
 if [ "${PERSIST}" = "true" ]; then
