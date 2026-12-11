@@ -185,6 +185,17 @@ under its own user and enforces both settings itself; Codex's terminal never
 has the token. The broker logs each request in the add-on log. Refresh the browser after dashboard changes; reloading Lovelace
 resources does not reload dashboard YAML or storage configuration by itself.
 
+### Other MCP servers
+
+The helper's limits apply to shell commands only. If you add an MCP server to
+Codex yourself, such as HA-MCP, Codex can use its tools for anything they
+support, including dashboard edits. Codex describes each change first and asks
+for approval before calling an MCP tool that isn't marked read-only, unless
+**Skip command approvals** is on. Add a server with `codex mcp add` (type `!`
+before it to run it from Codex), then restart HA Codex. The server needs its own Home Assistant
+access, such as a long-lived access token. Add only servers you trust: their
+tools are not limited by `ha-codex-ha`.
+
 ## Copy and paste in the terminal
 
 The browser terminal does not follow every desktop-terminal clipboard habit.
