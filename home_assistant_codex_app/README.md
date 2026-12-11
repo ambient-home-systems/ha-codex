@@ -24,7 +24,9 @@ configuration directory.
 
 It deliberately does **not** request host networking, Docker access, full host
 access, or Supervisor-management API access. Optional Home Assistant control
-uses the supported internal Core API through a restricted helper.
+uses the supported internal Core API through a restricted helper. The Home
+Assistant API token never reaches Codex's terminal, and the terminal is
+reachable only through the Home Assistant sidebar.
 
 ## Install
 
@@ -178,7 +180,9 @@ Lovelace resources, and restart Core only after validation. Codex must explain
 the action and request command approval first, unless **Skip command approvals**
 is on. The helper cannot control the
 host, Docker, Supervisor, updates, shutdown, or arbitrary Home Assistant
-services. Refresh the browser after dashboard changes; reloading Lovelace
+services. It asks a broker process, which holds the Home Assistant API token
+under its own user and enforces both settings itself; Codex's terminal never
+has the token. The broker logs each request in the add-on log. Refresh the browser after dashboard changes; reloading Lovelace
 resources does not reload dashboard YAML or storage configuration by itself.
 
 ## Copy and paste in the terminal
@@ -260,4 +264,6 @@ Create a Home Assistant backup and a Git checkpoint before significant edits.
 This is a terminal-based Codex workspace, not an Assist conversation agent. It
 can read and edit `/homeassistant` because that directory is intentionally
 mounted read/write. It cannot control Docker, access the host, or call the
-Supervisor-management API. Keep access to your Home Assistant account protected.
+Supervisor-management API, and it has no Home Assistant API token of its own.
+Only Home Assistant's ingress can open the terminal; other add-ons on the
+internal network are refused. Keep access to your Home Assistant account protected.

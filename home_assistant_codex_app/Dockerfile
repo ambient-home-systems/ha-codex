@@ -42,11 +42,15 @@ RUN case "${BUILD_ARCH:-${TARGETARCH}}" in \
       grep \
       gzip \
       jq \
+      nginx \
       nodejs \
       ripgrep \
+      setpriv \
       tar \
       tmux \
   && update-ca-certificates \
+  && addgroup -S ha-codex-ha \
+  && adduser -S -D -H -h /nonexistent -s /sbin/nologin -G ha-codex-ha ha-codex-ha \
   && curl -fsSL "https://github.com/tsl0922/ttyd/releases/download/${TTYD_VERSION}/ttyd.${TTYD_ARCH}" -o /usr/local/bin/ttyd \
   && chmod 0755 /usr/local/bin/ttyd \
   && curl -fsSL "https://github.com/trzsz/trzsz-go/releases/download/v${TRZSZ_VERSION}/trzsz_${TRZSZ_VERSION}_linux_${TRZSZ_ARCH}.tar.gz" -o /tmp/trzsz.tar.gz \
@@ -78,13 +82,18 @@ RUN case "${BUILD_ARCH:-${TARGETARCH}}" in \
 COPY run.sh /run.sh
 COPY session.sh /usr/local/bin/ha-codex-session
 COPY ha-codex-ha /usr/local/bin/ha-codex-ha
+COPY ha-codex-ha-broker.cjs /usr/local/lib/ha-codex/ha-codex-ha-broker.cjs
 COPY tmux.conf /etc/ha-codex-tmux.conf
+COPY nginx.conf /etc/ha-codex-nginx.conf
 RUN chmod 0755 /run.sh /usr/local/bin/ha-codex-session /usr/local/bin/ha-codex-ha \
+  && chmod 0644 /usr/local/lib/ha-codex/ha-codex-ha-broker.cjs /etc/ha-codex-nginx.conf \
+  && nginx -t -c /etc/ha-codex-nginx.conf \
   && mkdir -p /homeassistant /config/codex
 
 WORKDIR /homeassistant
 
-HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
-  CMD curl --fail --silent http://127.0.0.1:7681/ >/dev/null || exit 1
+# No Docker HEALTHCHECK: Docker runs it as root with the full container
+# environment, Supervisor token included, using programs that Codex can
+# replace. Supervisor's watchdog (config.yaml) checks the add-on from outside.
 
 CMD [ "/run.sh" ]

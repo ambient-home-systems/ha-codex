@@ -212,13 +212,85 @@ if [ "${FILE_TRANSFER}" = "true" ]; then
   )
 fi
 
+# The Supervisor token grants Home Assistant Core API access
+# (homeassistant_api), so Codex's terminal must never have it. Keep a copy here
+# only to hand to the control broker, and remove every other copy before
+# anything Codex can run starts: the environment variables (including any other
+# variable holding the same value), and s6's saved copy of the container
+# environment. Each long-lived process below is started with exec, so none of
+# them keeps this script's original environment.
+SUPERVISOR_API_TOKEN="${SUPERVISOR_TOKEN:-${HASSIO_TOKEN:-}}"
+TOKEN_ENV_ARGS=()
+while IFS= read -r name; do
+  if [ "${name}" = "SUPERVISOR_TOKEN" ] || [ "${name}" = "HASSIO_TOKEN" ] \
+    || { [ -n "${SUPERVISOR_API_TOKEN}" ] && [ "${!name-}" = "${SUPERVISOR_API_TOKEN}" ]; }; then
+    TOKEN_ENV_ARGS+=(-u "${name}")
+  fi
+done < <(compgen -e)
+for env_file in /run/s6/container_environment/*; do
+  [ -f "${env_file}" ] || continue
+  case "${env_file##*/}" in
+    SUPERVISOR_TOKEN|HASSIO_TOKEN) rm -f "${env_file}" ;;
+    *) if [ -n "${SUPERVISOR_API_TOKEN}" ] && [ "$(cat "${env_file}")" = "${SUPERVISOR_API_TOKEN}" ]; then rm -f "${env_file}"; fi ;;
+  esac
+done
+
+# Home Assistant control actions go through a broker that holds the token in
+# memory under its own user ID; ha-codex-ha talks to it over a UNIX socket. It
+# is started only when control actions are enabled, and it enforces the Core
+# restart setting itself. The token reaches it on stdin, never as an argument
+# or environment variable.
+readonly HA_CONTROL_SOCKET_DIR="/run/ha-codex-ha"
+if [ "${HOME_ASSISTANT_CONTROL}" = "true" ]; then
+  if [ -z "${SUPERVISOR_API_TOKEN}" ]; then
+    bashio::log.warning "Home Assistant control actions are enabled, but no Supervisor token is available; they will not work."
+  else
+    install -d -m 0711 -o ha-codex-ha -g ha-codex-ha "${HA_CONTROL_SOCKET_DIR}"
+    (
+      ulimit -c 0
+      exec env -i PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+        setpriv --reuid=ha-codex-ha --regid=ha-codex-ha --clear-groups \
+          --inh-caps=-all --bounding-set=-all --no-new-privs \
+        node /usr/local/lib/ha-codex/ha-codex-ha-broker.cjs \
+          "${HA_CONTROL_SOCKET_DIR}/broker.sock" "${ALLOW_HOME_ASSISTANT_RESTART}" \
+        <<< "${SUPERVISOR_API_TOKEN}"
+    ) &
+    for _ in $(seq 1 50); do
+      [ -S "${HA_CONTROL_SOCKET_DIR}/broker.sock" ] && break
+      sleep 0.1
+    done
+    if [ ! -S "${HA_CONTROL_SOCKET_DIR}/broker.sock" ]; then
+      bashio::log.warning "The Home Assistant control broker did not start; control actions will not work."
+    fi
+  fi
+fi
+unset SUPERVISOR_API_TOKEN
+
+# nginx answers on the ingress port and admits only the Home Assistant ingress
+# gateway and loopback; ttyd itself listens on loopback only.
+mkdir -p /run/nginx
+if ! env "${TOKEN_ENV_ARGS[@]}" nginx -c /etc/ha-codex-nginx.conf; then
+  bashio::log.error "Could not start the ingress proxy."
+  exit 1
+fi
+
+# Codex runs as root so it can edit the Home Assistant configuration, but its
+# terminal starts without the capabilities that would let it reach the broker's
+# token: switching user IDs (setuid/setgid), reading other processes
+# (sys_ptrace), signaling processes of other users (kill), and capturing
+# network traffic (net_raw). The rest are dropped for good measure. Processes in
+# the terminal can never regain them.
+#
 # tmux (and Codex) take over the mouse, so a plain drag never creates a browser
 # selection. xterm.js lets Shift+drag force one everywhere, but on macOS the
 # equivalent Option+drag is off unless this option is set. The README's copy and
 # paste instructions rely on it.
-exec /usr/local/bin/ttyd \
+exec env "${TOKEN_ENV_ARGS[@]}" \
+  setpriv --bounding-set=-setuid,-setgid,-sys_ptrace,-kill,-net_raw,-net_admin,-sys_admin,-mknod \
+  /usr/local/bin/ttyd \
   --writable \
-  --port 7681 \
+  --interface lo \
+  --port 7682 \
   --terminal-type xterm-256color \
   --client-option "macOptionClickForcesSelection=true" \
   --client-option "fontSize=${FONT_SIZE}" \

@@ -2,6 +2,16 @@
 
 All notable changes to HA Codex are documented here.
 
+## 1.2.52
+
+Security update. No settings change, and control actions work as before.
+
+- Codex's terminal no longer has the Home Assistant API token. HA Codex can call Home Assistant's Core API (`homeassistant_api`), and the token Supervisor gives the add-on reached Codex's terminal through its environment. So with or without **Allow Home Assistant control actions**, any command Codex ran could call the Core API directly, bypassing `ha-codex-ha`'s allowlist. The token is now removed from the terminal's environment and from s6's saved copy of the container environment. When control actions are on, a separate broker process holds the token in memory under its own user. It performs only the allowlisted actions, enforces **Allow Home Assistant Core restart** itself, looks up the Supervisor's address once at startup, and logs each request. When control actions are off, nothing in the add-on keeps the token after startup.
+- Codex's terminal now starts without the Linux capabilities it would need to get the token back: switching users, reading other processes, signaling other users' processes, and capturing network traffic. Codex still runs as root and can edit the Home Assistant configuration as before.
+- The terminal now accepts connections only from Home Assistant's ingress. ttyd used to listen without a login on port 7681 of the internal Supervisor network, so another add-on could open a terminal without going through Home Assistant. ttyd now listens on loopback only, and a small nginx proxy on port 7681 admits only the ingress gateway.
+- Replaced the Docker health check with a Supervisor watchdog URL. Docker ran the health check as root with the full container environment, token included. Turn on **Watchdog** on the add-on's Info page to have Supervisor restart HA Codex if its terminal stops responding.
+- Added the `nginx` and `setpriv` packages to the image.
+
 ## 1.2.51
 
 - Added `gpt-6.2-astra` (GPT-6.2 Astra) and `gpt-6.2-sol` (GPT-6.2 Sol) to the model selector. Both have been in the built-in model list of the pinned Codex CLI since 0.170.0, and both support reasoning effort up to `ultra`. OpenAI describes GPT-6.2 Astra as its most capable model for demanding projects, and GPT-6.2 Sol as the go-to model for coding and everyday work, at fewer credits per token than Astra. Codex does not offer them on Free plans; otherwise availability depends on the account, sign-in method, workspace settings, and rollout.

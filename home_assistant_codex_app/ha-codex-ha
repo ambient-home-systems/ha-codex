@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Controlled Home Assistant Core actions for HA Codex. The Supervisor supplies
-# the token and routes requests internally; the token is never printed.
+# Controlled Home Assistant Core actions for HA Codex. Requests go to the
+# ha-codex-ha broker over a UNIX socket. The broker holds the Supervisor token,
+# runs as its own user, and performs only the actions listed below; the token
+# is never available in this terminal.
 set -euo pipefail
 
-readonly API_BASE="http://supervisor/core/api"
+readonly SOCKET="/run/ha-codex-ha/broker.sock"
 
 usage() {
   cat <<'EOF'
@@ -21,97 +23,60 @@ Core restart additionally requires "Allow Home Assistant Core restart".
 EOF
 }
 
-require_control() {
-  if [ "${HA_CODEX_HOME_ASSISTANT_CONTROL:-false}" != "true" ]; then
+request() {
+  local path="$1"
+  local output status body
+
+  # The broker runs only when control actions are enabled.
+  if [ ! -S "${SOCKET}" ]; then
     printf '%s\n' 'Home Assistant control actions are disabled. Enable "Allow Home Assistant control actions" in HA Codex Configuration, then restart the add-on.' >&2
     exit 77
   fi
-}
 
-api() {
-  local method="$1"
-  local path="$2"
-  local payload="${3:-}"
-
-  if [ -z "${SUPERVISOR_TOKEN:-}" ]; then
-    printf '%s\n' 'Home Assistant API access is unavailable. Restart HA Codex after installing this version.' >&2
-    exit 78
+  if ! output="$(curl --silent --show-error --max-time 150 --unix-socket "${SOCKET}" \
+    --request POST --write-out '\n%{http_code}' "http://ha-codex-ha${path}")"; then
+    printf '%s\n' 'The Home Assistant control helper did not respond. Restart HA Codex.' >&2
+    exit 1
   fi
+  status="${output##*$'\n'}"
+  body="${output%$'\n'*}"
 
-  local args=(
-    --fail-with-body
-    --silent
-    --show-error
-    --max-time 30
-    --request "${method}"
-    --header "Authorization: Bearer ${SUPERVISOR_TOKEN}"
-    --header "Content-Type: application/json"
-  )
-  if [ -n "${payload}" ]; then
-    args+=(--data "${payload}")
-  fi
-  curl "${args[@]}" "${API_BASE}${path}"
-}
-
-check_config() {
-  local response
-  response="$(api POST /config/core/check_config '{}')"
-  if [ "$(printf '%s' "${response}" | jq -r '.result // empty')" != "valid" ]; then
-    printf '%s\n' 'Home Assistant configuration validation failed:' >&2
-    printf '%s\n' "${response}" | jq -r '.errors // .' >&2
-    return 1
-  fi
-  printf '%s\n' 'Home Assistant configuration is valid.'
-}
-
-call_service() {
-  local domain="$1"
-  local service="$2"
-  api POST "/services/${domain}/${service}" '{}'
-  printf '%s\n' "Requested Home Assistant action: ${domain}.${service}."
+  case "${status}" in
+    2??)
+      printf '%s\n' "${body}"
+      ;;
+    403)
+      printf '%s\n' "${body}" >&2
+      exit 77
+      ;;
+    400)
+      printf '%s\n' "${body}" >&2
+      usage >&2
+      exit 64
+      ;;
+    *)
+      printf '%s\n' "${body}" >&2
+      exit 1
+      ;;
+  esac
 }
 
 case "${1:-}" in
-  status)
-    require_control
-    api GET / >/dev/null
-    printf '%s\n' 'Home Assistant Core API is reachable.'
-    ;;
-  check)
-    require_control
-    check_config
+  status|check|restart)
+    [ "$#" -eq 1 ] || { usage >&2; exit 64; }
+    request "/$1"
     ;;
   reload)
-    require_control
     case "${2:-}" in
-      automation) call_service automation reload ;;
-      script) call_service script reload ;;
-      scene) call_service scene reload ;;
-      group) call_service group reload ;;
-      template) call_service template reload ;;
-      core)
-        check_config
-        call_service homeassistant reload_core_config
-        ;;
-      dashboard-resources)
-        call_service lovelace reload_resources
-        printf '%s\n' 'Dashboard resources were reloaded. Refresh the dashboard in the browser to load its current configuration.'
+      automation|script|scene|group|template|core|dashboard-resources)
+        [ "$#" -eq 2 ] || { usage >&2; exit 64; }
+        request "/reload/$2"
         ;;
       *)
         usage >&2
         exit 64
         ;;
     esac
-    ;;
-  restart)
-    require_control
-    if [ "${HA_CODEX_ALLOW_HOME_ASSISTANT_RESTART:-false}" != "true" ]; then
-      printf '%s\n' 'Core restart is disabled. Enable "Allow Home Assistant Core restart" in HA Codex Configuration, then restart the add-on.' >&2
-      exit 77
-    fi
-    check_config
-    call_service homeassistant restart
-    printf '%s\n' 'Home Assistant Core is restarting. It may be unavailable briefly.'
     ;;
   -h|--help|help|"")
     usage
