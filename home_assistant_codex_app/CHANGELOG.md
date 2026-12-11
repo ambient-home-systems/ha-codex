@@ -2,6 +2,16 @@
 
 All notable changes to HA Codex are documented here.
 
+## 1.2.50
+
+- Added `gpt-6.2-astra` (GPT-6.2 Astra) and `gpt-6.2-sol` (GPT-6.2 Sol) to the model selector. Both have been in the built-in model list of the pinned Codex CLI since 0.170.0, and both support reasoning effort up to `ultra`. OpenAI describes GPT-6.2 Astra as its most capable model for demanding projects, and GPT-6.2 Sol as the go-to model for coding and everyday work, at fewer credits per token than Astra. Codex does not offer them on Free plans; otherwise availability depends on the account, sign-in method, workspace settings, and rollout.
+- Changed the default model from `gpt-6.1-sol` to `gpt-6.2-sol`, which Codex now ranks first. This only applies to new installs; existing installs keep the model already saved in their Configuration tab.
+- Removed `gpt-5.6-sol` and `gpt-5.6-terra` from the selector. Codex removed GPT-5.6 Sol and GPT-5.6 Terra from its model picker on December 2, 2026, and from December 23 it switches their threads to GPT-6.2 Sol and GPT-6.1 Terra. If one of them is saved in your Configuration tab, choose another model (or `default`) before starting HA Codex. GPT-5.6 Luna is still offered.
+- Updated the model documentation: GPT-6 Astra and GPT-6.1 Sol are now the previous generation, and GPT-6 Sol is a legacy model.
+- Fixed reattaching to the persistent terminal session when the selected model's name contains a dot, such as `gpt-6.1-sol`. tmux reads a dot in a session target as a separator between window and pane, so returning to the HA Codex sidebar could fail with `can't find pane` and leave the terminal disconnected. The session name now uses underscores in place of dots; Codex still receives the exact model name. Contributed in [pull request #38](https://github.com/ambient-home-systems/ha-codex/pull/38).
+- Updated trzsz from 1.2.0 to 1.2.1, which fixes a path traversal when receiving files. This affects uploads with `trz` when **Terminal file transfer** is turned on; it is off by default.
+- Updated the pinned Codex CLI from 0.175.0 to 0.177.1, including the version-matched `codex-code-mode-host` artifact. See the Codex [0.176.0](https://github.com/openai/codex/releases/tag/rust-v0.176.0), [0.176.1](https://github.com/openai/codex/releases/tag/rust-v0.176.1), [0.177.0](https://github.com/openai/codex/releases/tag/rust-v0.177.0), and [0.177.1](https://github.com/openai/codex/releases/tag/rust-v0.177.1) release notes for what changed.
+
 ## 1.2.49
 
 - Updated the pinned Codex CLI from 0.174.0 to 0.175.0, including the version-matched `codex-code-mode-host` artifact. See the [Codex 0.175.0 release notes](https://github.com/openai/codex/releases/tag/rust-v0.175.0) for what changed.
