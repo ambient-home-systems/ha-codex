@@ -177,6 +177,25 @@ approval. The broker logs each request in the add-on log. A dashboard configurat
 browser; reloading Lovelace resources does not itself reload a dashboard's YAML
 or storage configuration.
 
+### Other MCP servers, such as HA-MCP
+
+`ha-codex-ha`'s limits apply to shell commands only. If you add an MCP server
+to Codex yourself, such as HA-MCP, Codex can use its tools for anything they
+support, including changes such as editing dashboard cards. HA Codex tells
+Codex to describe each change first, and Codex asks for approval before calling
+an MCP tool that isn't marked read-only. With **Skip command approvals** on, it
+calls those tools without asking.
+
+Add a server with `codex mcp add` (in Codex, start a line with `!` to run it as
+a shell command; see `codex mcp add --help`), then restart HA Codex so a new
+Codex session loads it. Codex's settings, MCP servers included, are kept in the
+add-on's own configuration folder, so they survive restarts and updates. The
+MCP server needs its own access to Home Assistant, such as a long-lived access
+token, because Codex's terminal does not have the add-on's Home Assistant API
+token. An MCP server with write access can change anything its tools allow,
+beyond what `ha-codex-ha` permits, so add only servers you trust and take a
+backup first.
+
 ### Skip command approvals ("YOLO mode")
 
 A mode chosen with `/approvals` inside Codex only lasts for the running

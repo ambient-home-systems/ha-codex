@@ -2,6 +2,11 @@
 
 All notable changes to HA Codex are documented here.
 
+## 1.2.53
+
+- Codex no longer refuses to use MCP servers you have added, such as HA-MCP, to make changes in Home Assistant, such as editing dashboard cards. HA Codex's instructions to Codex said Home Assistant control was available only through `ha-codex-ha`, which has no dashboard command, so Codex declined other MCP servers' write tools even after you approved the change. The instructions now limit only shell commands. Codex may use an MCP server's tools for anything they support and describes each change first. Codex still asks for approval before calling an MCP tool that isn't marked read-only, unless **Skip command approvals** is on. Reported in [issue #39](https://github.com/ambient-home-systems/ha-codex/issues/39).
+- Documented how to add an MCP server to Codex and the Home Assistant access it needs of its own.
+
 ## 1.2.52
 
 Security update. No settings change, and control actions work as before.
