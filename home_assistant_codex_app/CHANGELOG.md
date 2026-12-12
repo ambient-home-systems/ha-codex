@@ -2,6 +2,11 @@
 
 All notable changes to HA Codex are documented here.
 
+## 1.2.54
+
+- Updated the pinned Codex CLI from 0.177.1 to 0.177.3, including the version-matched `codex-code-mode-host` artifact. See the [Codex 0.177.3 release notes](https://github.com/openai/codex/releases/tag/rust-v0.177.3) for what changed.
+- Released automatically after the amd64 and aarch64 builds and smoke tests passed. Model choices and settings are unchanged.
+
 ## 1.2.53
 
 - Codex no longer refuses to use MCP servers you have added, such as HA-MCP, to make changes in Home Assistant, such as editing dashboard cards. HA Codex's instructions to Codex said Home Assistant control was available only through `ha-codex-ha`, which has no dashboard command, so Codex declined other MCP servers' write tools even after you approved the change. The instructions now limit only shell commands. Codex may use an MCP server's tools for anything they support and describes each change first. Codex still asks for approval before calling an MCP tool that isn't marked read-only, unless **Skip command approvals** is on. Reported in [issue #39](https://github.com/ambient-home-systems/ha-codex/issues/39).
