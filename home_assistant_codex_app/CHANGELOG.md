@@ -2,6 +2,11 @@
 
 All notable changes to HA Codex are documented here.
 
+## 1.2.55
+
+- Updated the pinned Codex CLI from 0.177.3 to 0.177.4, including the version-matched `codex-code-mode-host` artifact. See the [Codex 0.177.4 release notes](https://github.com/openai/codex/releases/tag/rust-v0.177.4) for what changed.
+- Released automatically after the amd64 and aarch64 builds and smoke tests passed. Model choices and settings are unchanged.
+
 ## 1.2.54
 
 - Updated the pinned Codex CLI from 0.177.1 to 0.177.3, including the version-matched `codex-code-mode-host` artifact. See the [Codex 0.177.3 release notes](https://github.com/openai/codex/releases/tag/rust-v0.177.3) for what changed.
